@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Interactive Sales Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f6f9;
+    }
+    h2 {
+      text-align: center;
+    }
+    #uploadSection {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .chart {
+      margin: 20px auto;
+      width: 90%;
+      max-width: 1000px;
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <h2>📊 Interactive Sales Performance Dashboard</h2>
+  <div id="uploadSection">
+    <input type="file" id="fileInput" accept=".json" />
+    <p>Upload your sales JSON file to generate the dashboard</p>
+  </div>
+
+  <div id="charts">
+    <div id="salesTrend" class="chart"></div>
+    <div id="regionSales" class="chart"></div>
+    <div id="productProfit" class="chart"></div>
+    <div id="categoryShare" class="chart"></div>
+    <div id="quantityProfit" class="chart"></div>
+  </div>
+
+  <script>
+    document.getElementById('fileInput').addEventListener('change', handleFile);
+
+    function handleFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = JSON.parse(e.target.result);
+        createDashboard(data);
+      };
+      reader.readAsText(file);
+    }
+
+    function createDashboard(data) {
+      const dates = data.map(d => d.Date);
+      const sales = data.map(d => d.Sales);
+      const profit = data.map(d => d.Profit);
+      const regions = [...new Set(data.map(d => d.Region))];
+      const products = [...new Set(data.map(d => d.Product))];
+      const categories = [...new Set(data.map(d => d.Category))];
+      const quantities = data.map(d => d.Quantity);
+
+      // 1. Sales Trend Over Time
+      const trendTrace = { x: dates, y: sales, type: 'scatter', mode: 'lines+markers', line: { color: 'blue' }, name: 'Sales' };
+      Plotly.newPlot('salesTrend', [trendTrace], { title: 'Sales Trend Over Time' });
+
+      // 2. Sales by Region
+      const regionData = regions.map(r => {
+        const total = data.filter(d => d.Region === r).reduce((sum, d) => sum + d.Sales, 0);
+        return { region: r, sales: total };
+      });
+      Plotly.newPlot('regionSales', [{ x: regionData.map(r => r.region), y: regionData.map(r => r.sales), type: 'bar', marker: { color: 'teal' } }], { title: 'Sales by Region' });
+
+      // 3. Sales vs Profit by Product
+      const productData = products.map(p => {
+        const prodSales = data.filter(d => d.Product === p).reduce((sum, d) => sum + d.Sales, 0);
+        const prodProfit = data.filter(d => d.Product === p).reduce((sum, d) => sum + d.Profit, 0);
+        return { product: p, sales: prodSales, profit: prodProfit };
+      });
+      Plotly.newPlot('productProfit', [
+        { x: productData.map(p => p.product), y: productData.map(p => p.sales), type: 'bar', name: 'Sales' },
+        { x: productData.map(p => p.product), y: productData.map(p => p.profit), type: 'bar', name: 'Profit' }
+      ], { title: 'Sales vs Profit by Product', barmode: 'group' });
+
+      // 4. Category Contribution
+      const categoryData = categories.map(c => {
+        const total = data.filter(d => d.Category === c).reduce((sum, d) => sum + d.Sales, 0);
+        return { category: c, sales: total };
+      });
+      Plotly.newPlot('categoryShare', [{ labels: categoryData.map(c => c.category), values: categoryData.map(c => c.sales), type: 'pie' }], { title: 'Category Contribution to Sales' });
+
+      // 5. Sales Quantity vs Profit
+      Plotly.newPlot('quantityProfit', [{ x: quantities, y: profit, mode: 'markers', type: 'scatter', marker: { size: 12, color: 'orange' } }], { title: 'Sales Quantity vs Profit', xaxis: { title: 'Quantity' }, yaxis: { title: 'Profit' } });
+    }
+  </script>
+</body>
+</html>
